@@ -43,7 +43,8 @@
   (require 'subr-x))
 
 (unless (libxml-available-p)
-  (display-warning 'devdocs "This package requires Emacs to be compiled with libxml2"))
+  (lwarn 'devdocs :error
+         "This package requires Emacs to be compiled with libxml2"))
 
 (defgroup devdocs nil
   "Emacs viewer for DevDocs."
@@ -390,12 +391,15 @@ with the order of appearance in the text."
   (devdocs-next-entry (- count)))
 
 (defun devdocs-goto-page (doc page)
-  "Go to a given PAGE (a number or path) of DOC.
-Interactively, read a page name with completion."
+  "Go to a given page of a document.
+Interactively, read a page name with completion.  From Lisp, PAGE is a
+number or path and DOC is a document metadata or slug."
   (interactive (let-alist (car devdocs--stack)
                  (list .doc (completing-read "Go to page: "
                                              (append (devdocs--index .doc 'pages) nil)
                                              nil t nil 'devdocs-history))))
+  (when (stringp doc)
+    (setq doc (devdocs--doc-metadata doc)))
   (let* ((path (cond ((stringp page) page)
                      ((numberp page) (elt (devdocs--index doc 'pages) page))))
          (entry (or (seq-find (lambda (entry) (string= (alist-get 'path entry) path))
@@ -428,20 +432,25 @@ Interactively, read a page name with completion."
   (interactive "p")
   (devdocs-next-page (- count)))
 
+(defun devdocs--get-url (entry)
+  "Copy the URL of the current DevDocs page to the kill ring."
+  (let-alist entry
+    (url-encode-url
+     (format "%s/%s/%s"
+             devdocs-site-url
+             .doc.slug
+             (if .fragment
+                 (concat (devdocs--path-file .path) "#" .fragment)
+               .path)))))
+
 (defun devdocs-copy-url ()
   "Copy the URL of the current DevDocs page to the kill ring."
   (interactive)
-  (let-alist (or (car devdocs--stack)
-                 (user-error "Not in a DevDocs buffer"))
-    (let ((url (url-encode-url
-                (format "%s/%s/%s"
-                        devdocs-site-url
-                        .doc.slug
-                        (if .fragment
-                            (concat (devdocs--path-file .path) "#" .fragment)
-                          .path)))))
-      (kill-new url)
-      (message "Copied %s" url))))
+  (let ((url (devdocs--get-url
+              (or (car devdocs--stack)
+                  (user-error "Not in a DevDocs buffer")))))
+    (kill-new url)
+    (message "Copied %s" url)))
 
 (let ((map devdocs-mode-map))
   (define-key map [tab] #'forward-button)
@@ -502,12 +511,9 @@ Interactively, read a page name with completion."
   (let-alist (or (car devdocs--stack)
                  (user-error "Not in a DevDocs buffer"))
     `((defaults ,(concat .doc.slug "/" .path))
-      (devdocs-doc . ,.doc)
+      (devdocs-doc . ,.doc.slug)
       (devdocs-path . ,.path)
-      (filename . ,(format-mode-line devdocs-header-line
-                                     nil nil
-                                     (current-buffer)))
-      (buf . "*devdocs*")
+      (location . ,(devdocs--get-url (car devdocs--stack)))
       (handler . devdocs--bookmark-handler))))
 
 ;;; HTML rendering
