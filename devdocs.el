@@ -88,8 +88,7 @@ name and a count."
                  string))
 
 (defcustom devdocs-fontify-code-blocks t
-  "Whether to fontify code snippets inside pre tags.
-Fontification is done using the `org-src' library, which see."
+  "Whether to fontify code snippets inside pre tags."
   :type 'boolean)
 
 (defcustom devdocs-window-select nil
@@ -600,8 +599,8 @@ fragment part of ENTRY.path."
                          (dom-attr dom 'data-language)))
               (mode (or (cdr (assoc lang '(("cpp" . c++-mode)
                                            ("shell" . sh-mode))))
-                        (intern (concat lang "-mode"))))
-              (buffer (and (fboundp mode) (current-buffer))))
+                        (intern-soft (concat lang "-mode"))))
+              (_ (fboundp mode)))
         (insert
          (with-temp-buffer
            (shr-tag-pre dom)
