@@ -746,6 +746,31 @@ If INITIAL-INPUT is not nil, insert it into the minibuffer."
      (shr-insert ": "))
    (shr-tag-span dom)))
 
+;;; URL handler
+
+;;;###autoload
+(defun devdocs--browse-url (url &rest args)
+  "Open a DevDocs URL inside Emacs, if possible.
+This requires the relevant document to be already installed.
+Otherwise, fall back to `browse-url-browser-function'."
+  (if-let* ((rest (string-remove-prefix devdocs-site-url url))
+            (_ (string-match (rx "/" (group (* (not ?/)) )
+                                 "/" (group (* nonl) ))
+                             rest))
+            (slug (match-string 1 rest))
+            (path (match-string 2 rest))
+            (doc (ignore-errors (devdocs--doc-metadata slug))))
+      (pop-to-buffer (devdocs-goto-page doc path))
+    (apply browse-url-browser-function url args)))
+
+;;;###autoload
+(progn
+  (add-to-list 'browse-url-default-handlers
+               '(;(rx bos (eval devdocs-site-url) "/")
+                 "\\`https://devdocs\\.io/" . devdocs--browse-url))
+  (function-put 'devdocs--browse-url 'browse-url-browser-kind 'internal))
+
+
 ;;; Compatibility with the old devdocs package
 
 ;;;###autoload
