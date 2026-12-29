@@ -151,7 +151,9 @@ its return value; take the necessary precautions."
   `(if-let* ((fun (lambda () ,@body))
              (data (gethash fun devdocs--cache)))
        (prog1 (cdr data)
-         (timer-set-time (car data) (time-add nil devdocs-cache-timeout)))
+         (cancel-timer (car data))
+         (timer-set-time (car data) (time-add nil devdocs-cache-timeout))
+         (timer-activate (car data)))
      (let ((val (funcall fun))
            (timer (run-at-time devdocs-cache-timeout nil
                                #'remhash fun devdocs--cache)))
