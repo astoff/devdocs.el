@@ -1,12 +1,12 @@
 ;;; devdocs.el --- Emacs viewer for DevDocs -*- lexical-binding: t -*-
 
-;; Copyright (C) 2021-2024  Free Software Foundation, Inc.
+;; Copyright (C) 2021-2026  Free Software Foundation, Inc.
 
 ;; Author: Augusto Stoffel <arstoffel@gmail.com>
 ;; Keywords: help
 ;; URL: https://github.com/astoff/devdocs.el
 ;; Package-Requires: ((emacs "28.1") (compat "30.1"))
-;; Version: 0.7
+;; Version: 0.8
 
 ;; This program is free software; you can redistribute it and/or modify
 ;; it under the terms of the GNU General Public License as published by
@@ -31,6 +31,16 @@
 ;; This will show the available documents and save the selected one to
 ;; disk.  Once you have the desired documents at hand, use
 ;; `devdocs-lookup` to search for entries.
+;;; News:
+
+;; Version 0.8
+;; - Open links to https://devdocs.io/ inside Emacs when possible.
+;; - Drop support for Emacs 27.
+;; - Make command `devdocs-search' obsolete.
+;;
+;; Version 0.7
+;; - Add math rendering via mathjax.el (optional dependency).
+;; - Add bookmark integration.
 
 ;;; Code:
 
@@ -119,10 +129,6 @@ document, you can use:
 
 Feel free to experiment with this feature, but note that the API is
 experimental and may change in the future.")
-
-(make-obsolete-variable 'devdocs-extra-rendering-functions
-                        'devdocs--rendering-functions
-                        "0.7")
 
 (defcustom devdocs-use-mathjax (and (fboundp 'mathjax-available-p)
                                     (mathjax-available-p))
